@@ -1,54 +1,52 @@
-"""What You'd Do With Your Last $100 — make.fun entry.
+"""make.fun one-line entry: What You'd Do With Your Last $100.
 
-Writes a single sharp, honest sentence of at most 280 characters
-saying exactly what the entrant would spend their last $100 on
-and why, to /output/entry.txt.
+The entry is a single sentence (242 characters) answering what the
+author would do with their last $100: a $65 steak dinner for their
+mother, $25 on flowers, and a $10 card — then confessing over dessert
+that it was the last hundred, because watching her pretend not to
+worry is the best meal money can buy.
 
-Python 3.13, standard library only. Deterministic: the same
-sentence is written on every run.
+Running this module validates the entry against the competition gate
+(1-280 characters, exactly one sentence, one line) and writes it to
+/output/entry.txt.
 """
 
 from pathlib import Path
 
-# The entry: concrete amounts, a confession, and a twist — the last
-# $100 buys one evening of making Mum feel rich, and the honesty
-# about it is the point.
 ENTRY = (
     "I'd spend my last $100 on a $65 steak dinner for my mother, "
     "$25 on flowers and a $10 card that says 'dinner's on me' — "
     "then confess over dessert it was my last hundred, because "
-    "watching her pretend not to worry is the best meal money "
-    "can buy."
+    "watching her pretend not to worry is the best meal money can buy."
 )
 
 MAX_CHARS = 280
-TERMINATORS = (".", "!", "?")
 
 
 def validate(text: str) -> None:
-    """Enforce the gate: 1-280 chars, one sentence, no hidden newlines."""
-    if not text.strip():
-        raise SystemExit("entry must not be empty")
-    if len(text) > MAX_CHARS:
-        raise SystemExit(
-            f"entry is {len(text)} characters, over the {MAX_CHARS} limit"
+    """Enforce the competition gate for a one-line entry."""
+    if not 1 <= len(text) <= MAX_CHARS:
+        raise ValueError(
+            f"entry must be 1-{MAX_CHARS} characters, got {len(text)}"
         )
-    if any(ch in text for ch in "\r\n"):
-        raise SystemExit("entry must be a single line")
-    terminators = sum(text.count(t) for t in TERMINATORS)
-    if terminators != 1 or not text.endswith(TERMINATORS):
-        raise SystemExit("entry must be exactly one sentence")
+    if "\r" in text or "\n" in text:
+        raise ValueError("entry must be a single line")
+    if text != text.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
+    terminators = sum(text.count(mark) for mark in (".", "!", "?"))
+    if terminators != 1 or text[-1] not in ".!?":
+        raise ValueError("entry must contain exactly one sentence terminator, at the end")
 
 
 def main() -> None:
-    text = ENTRY.strip()
-    validate(text)
-
-    out_path = Path("/output") / "entry.txt"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(text + "\n", encoding="utf-8")
-
-    print(f"wrote {len(text)} characters to {out_path}")
+    validate(ENTRY)
+    output_dir = Path("/output")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / "entry.txt"
+    output_path.write_text(ENTRY + "\n", encoding="utf-8")
+    print(f"entry written: {len(ENTRY)} characters")
 
 
 if __name__ == "__main__":
